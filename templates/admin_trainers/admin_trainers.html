@@ -1,0 +1,37 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, avatar, review_badge, empty, csrf with context %}
+{% block title %}اعتماد المدربين{% endblock %}
+{% block content %}
+{{ page_head('اعتماد المدربين', 'راجع بيانات المدرب (التخصص وسنين الخبرة والنبذة) قبل ما ورشه تظهر.', 'fa-user-check') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row">
+            {% for k, v in REVIEW_STATUSES.items() %}<a href="{{ url_for('admin_trainers', status=k) }}" class="{{ 'active' if status == k }}">{{ v }} <small>({{ counts.get(k, 0) }})</small></a>{% endfor %}
+            <a href="{{ url_for('admin_trainers', status='all') }}" class="{{ 'active' if status not in REVIEW_STATUSES }}">الكل</a>
+        </div>
+        <div class="row-list">
+            {% for t in trainers %}
+                <div class="card-c row-item">
+                    {{ avatar(t.name, 'lg') }}
+                    <div class="row-body">
+                        <h3><a class="text-reset" href="{{ url_for('trainer', trainer_id=t.id) }}">{{ t.name }}</a> {{ review_badge(t.trainer_status) }}{% if not t.is_active %} <span class="chip chip-red">الحساب موقوف</span>{% endif %}</h3>
+                        <p>{{ t.specialty }} · {{ t.experience_years }} سنين خبرة · {{ t.workshops_count }} ورشة{% if t.rating %} · <i class="fas fa-star" style="color:#E39B1B"></i> {{ t.rating }}{% endif %}</p>
+                        <p class="ltr text-end">{{ t.email }} · {{ t.phone }}</p>
+                        {% if t.bio %}<p style="color:var(--ink-2)">{{ t.bio }}</p>{% endif %}
+                    </div>
+                    <div class="row-actions">
+                        {% if t.trainer_status != 'approved' %}
+                            <form method="post" action="{{ url_for('admin_trainer_review', user_id=t.id) }}">{{ csrf() }}<input type="hidden" name="decision" value="approved"><input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-success btn-sm" type="submit"><i class="fas fa-check"></i> اعتماد</button></form>
+                        {% endif %}
+                        {% if t.trainer_status != 'suspended' %}
+                            <form method="post" action="{{ url_for('admin_trainer_review', user_id=t.id) }}" data-confirm="توقف {{ t.name }}؟ ورشه هتختفي من الموقع." data-confirm-label="إيقاف" data-confirm-notes="السبب (هيوصل للمدرب)">{{ csrf() }}<input type="hidden" name="decision" value="suspended"><input type="hidden" name="notes"><input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-ghost btn-sm" type="submit"><i class="fas fa-pause"></i> إيقاف</button></form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% else %}
+                {{ empty('fa-user-check', 'مفيش مدربين هنا', 'مفيش حاجة مستنياك في القائمة دي.') }}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

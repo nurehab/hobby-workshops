@@ -1,0 +1,42 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, status_badge, empty with context %}
+{% block title %}الحجوزات{% endblock %}
+{% block content %}
+{{ page_head('الحجوزات', 'دوّر في الحجوزات حسب الحالة أو التاريخ أو الورشة أو رقم الحجز.', 'fa-ticket-alt') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row">
+            <a href="{{ url_for('admin_bookings', day=day or None, q=q or None) }}" class="{{ 'active' if not status }}">الكل</a>
+            {% for k, v in STATUSES.items() %}<a href="{{ url_for('admin_bookings', status=k, day=day or None, q=q or None) }}" class="{{ 'active' if status == k }}">{{ v }} <small>({{ counts.get(k, 0) }})</small></a>{% endfor %}
+        </div>
+        <form class="filter-bar" method="get" role="search">
+            {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+            <div class="search"><i class="fas fa-search"></i><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="اسم الورشة أو المشترك أو رقم الحجز…" aria-label="بحث"></div>
+            <input class="form-control filter-date" type="date" name="day" value="{{ day }}" aria-label="التاريخ">
+            <button class="btn btn-primary" type="submit">بحث</button>
+            {% if q or day %}<a class="btn btn-ghost" href="{{ url_for('admin_bookings', status=status or None) }}">مسح</a>{% endif %}
+        </form>
+        {% if bookings %}
+            <div class="table-wrap">
+                <table class="table-c">
+                    <thead><tr><th>رقم الحجز</th><th>الورشة</th><th>المشترك</th><th>المدرب</th><th>المقاعد / التكلفة</th><th>الحالة</th></tr></thead>
+                    <tbody>
+                        {% for b in bookings %}
+                            <tr>
+                                <td><a class="cell-title ltr" href="{{ url_for('booking', booking_id=b.id) }}">{{ b.id|code }}</a><div class="cell-sub">{{ b.created_at|full_date }}</div></td>
+                                <td><a class="text-reset" href="{{ url_for('workshop', workshop_id=b.workshop_id) }}">{{ b.title }}</a><div class="cell-sub">{{ b.day|nice_date }}</div></td>
+                                <td>{{ b.member_name }}</td>
+                                <td>{{ b.trainer_name }}</td>
+                                <td>{{ b.seats }} · {{ b.cost|money }}</td>
+                                <td>{{ status_badge(b.status, b.attended) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            {{ empty('fa-ticket-alt', 'مفيش حجوزات', 'جرّب فلتر تاني.') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

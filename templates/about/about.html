@@ -1,0 +1,41 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head with context %}
+{% block title %}إزاي بيشتغل؟{% endblock %}
+{% block content %}
+{{ page_head('إزاي النظام بيشتغل؟', 'نظام واحد بيجمع المشتركين والمدربين تحت إشراف الإدارة.', 'fa-route') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="grid-3 mb-5">
+            {% for icon, title, items in [
+                ('fa-user', 'المشترك', ['يعمل حساب ويدوّر على ورشة بالمجال والموعد والسعر والمكان.', 'يشوف تفاصيل الورشة والمدرب وتقييمات اللي حضروا.', 'يحجز مقعد أو أكتر، والنظام يتأكد من المقاعد.', 'يتابع حالة الحجز ويلغيه قبل الموعد بـ ' ~ CANCEL_HOURS ~ ' ساعة.', 'يقيّم الورشة بعد ما تخلص.']),
+                ('fa-chalkboard-teacher', 'المدرب', ['يسجّل كمدرب والإدارة تراجع بياناته وتعتمده.', 'يضيف ورشه بمواعيدها ومقاعدها وسعرها وخاماتها.', 'يأكد الحجوزات أو يلغيها بسبب.', 'يسجّل حضور المشتركين، والحجز يبقى «مكتمل».', 'يتابع دخله والتقييمات.']),
+                ('fa-user-shield', 'الإدارة', ['تعتمد المدربين والورش قبل ما تظهر.', 'توقف أي مدرب أو ورشة أو حساب.', 'تدوّر في الحجوزات بالحالة والتاريخ والورشة.', 'تشوف التقارير: الحجوزات والورش الأكثر إقبالًا.', 'تدير مجالات الهوايات.'])] %}
+                <div class="card-c card-pad">
+                    <span class="stat-icon mb-3"><i class="fas {{ icon }}"></i></span>
+                    <h2 class="h4">{{ title }}</h2>
+                    <ul class="mb-0 pe-3 ps-0 text-muted-c">{% for i in items %}<li class="mb-1">{{ i }}</li>{% endfor %}</ul>
+                </div>
+            {% endfor %}
+        </div>
+        <h2 class="mb-3">حالات الحجز</h2>
+        <div class="status-flow mb-5">
+            <div><span class="badge-s s-pending">قيد الانتظار</span><small>اتسجّل الحجز واتحجزت المقاعد، مستني المدرب يأكده.</small></div>
+            <i class="fas fa-arrow-left"></i>
+            <div><span class="badge-s s-confirmed">مؤكد</span><small>المدرب أكّد، ورقمه ظهر لك، وهيوصلك تذكير قبلها بيوم.</small></div>
+            <i class="fas fa-arrow-left"></i>
+            <div><span class="badge-s s-completed">مكتمل</span><small>حضرت والمدرب سجّل حضورك. قيّم الورشة!</small></div>
+            <div class="sf-cancel"><span class="badge-s s-cancelled">ملغي</span><small>لغيته انت، أو المدرب لغاه بسبب، أو محضرتش. المقاعد بترجع متاحة.</small></div>
+        </div>
+        <div class="grid-2" id="policy">
+            <div class="card-c card-pad">
+                <h2 class="h4"><i class="fas fa-undo" style="color:var(--sec-text)"></i> سياسة الإلغاء</h2>
+                <p class="text-muted-c mb-0">تقدر تلغي حجزك من «حجوزاتي» لحد قبل الورشة بـ {{ CANCEL_HOURS }} ساعة. بعد كده كلّم المدرب مباشرة. لو مجتش من غير إلغاء، المدرب بيسجّلك «لم يحضر».</p>
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="h4"><i class="fas fa-gift" style="color:var(--amber)"></i> خصم أول حجز</h2>
+                <p class="text-muted-c mb-0">أول حجز ليك عليه خصم {{ DISCOUNT }}٪ بيتحسب تلقائي في الإجمالي.</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

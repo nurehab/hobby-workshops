@@ -1,0 +1,27 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, csrf with context %}
+{% block title %}بياناتي{% endblock %}
+{% block content %}
+{{ page_head('بياناتي', 'رقمك بيظهر للمدرب في حجوزاتك بس، ومش بيظهر لأي حد تاني.' if current_user.role == 'member' else 'البيانات دي بتظهر في صفحتك كمدرب.', 'fa-user-cog') }}
+<section class="section-sm">
+    <div class="container" style="max-width: 820px">
+        <form method="post" class="card-c card-pad" data-validate>
+            {{ csrf() }}
+            <div class="row g-3">
+                <div class="col-md-6" data-field><label class="form-label" for="name">الاسم</label><input class="form-control" id="name" name="name" value="{{ form.name }}" minlength="3" maxlength="60" required></div>
+                <div class="col-md-6" data-field><label class="form-label" for="phone">رقم الموبايل</label><input class="form-control ltr text-start" id="phone" name="phone" value="{{ form.phone }}" pattern="01[0125][0-9]{8}" {{ 'required' if current_user.role != 'admin' }} inputmode="tel" data-msg="11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015."></div>
+                {% if current_user.role == 'trainer' %}
+                    <div class="col-md-8" data-field><label class="form-label" for="specialty">التخصص</label><input class="form-control" id="specialty" name="specialty" value="{{ form.specialty }}" minlength="3" maxlength="60" required></div>
+                    <div class="col-md-4" data-field><label class="form-label" for="experience_years">سنين الخبرة</label><input class="form-control" type="number" id="experience_years" name="experience_years" value="{{ form.experience_years }}" min="0" max="60" required></div>
+                {% endif %}
+                <div class="col-12" data-field><label class="form-label" for="bio">نبذة عنك (اختياري)</label><textarea class="form-control" id="bio" name="bio" rows="3" maxlength="400">{{ form.bio }}</textarea></div>
+                <div class="col-md-6" data-field>
+                    <label class="form-label" for="new_password">كلمة مرور جديدة (سيبها فاضية لو مش هتغيّر)</label>
+                    <div class="password-wrap"><input class="form-control" type="password" id="new_password" name="new_password" minlength="6" autocomplete="new-password"><button type="button" class="icon-btn" data-toggle-password="new_password" aria-label="إظهار كلمة المرور"><i class="far fa-eye"></i></button></div>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-lg mt-4" type="submit"><i class="fas fa-save"></i> حفظ</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

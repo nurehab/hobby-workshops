@@ -1,0 +1,48 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import ws_card, avatar, stars, review_badge, empty with context %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+    <div class="container">
+        <div class="page-head-inner">
+            {{ avatar(person.name, 'xl') }}
+            <div>
+                <h1>{{ person.name }}</h1>
+                <p><i class="fas fa-award"></i> {{ person.specialty }} · {{ person.experience_years }} سنين خبرة</p>
+                {% if person.bio %}<p class="mt-1" style="color:#E6E4FA;max-width:640px">{{ person.bio }}</p>{% endif %}
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    {% if person.trainer_status == 'approved' %}<span class="chip chip-dark-c"><i class="fas fa-check-circle"></i> مدرب معتمد</span>{% else %}{{ review_badge(person.trainer_status) }}{% endif %}
+                    {% if rating.avg %}<span class="chip chip-dark-c"><i class="fas fa-star" style="color:#F2A541"></i> {{ rating.avg }} ({{ rating.count }} تقييم)</span>{% endif %}
+                </div>
+            </div>
+            {% if current_user and current_user.id == person.id %}<div class="page-head-actions"><a class="btn btn-glass" href="{{ url_for('my_profile') }}"><i class="fas fa-user-cog"></i> عدّل بياناتي</a></div>{% endif %}
+        </div>
+    </div>
+</section>
+<section class="section-sm">
+    <div class="container">
+        <div class="grid-4 mb-4">
+            <div class="stat"><span class="stat-icon acc"><i class="fas fa-star"></i></span><div><strong>{{ rating.avg or '–' }}</strong><span>{{ rating.count }} تقييم</span></div></div>
+            <div class="stat"><span class="stat-icon"><i class="fas fa-calendar-plus"></i></span><div><strong>{{ upcoming|length }}</strong><span>ورشة جاية</span></div></div>
+            <div class="stat"><span class="stat-icon sec"><i class="fas fa-flag-checkered"></i></span><div><strong>{{ past_count }}</strong><span>ورشة خلصت</span></div></div>
+            <div class="stat"><span class="stat-icon green"><i class="fas fa-user-graduate"></i></span><div><strong>{{ students }}</strong><span>مشترك حضر</span></div></div>
+        </div>
+        <div class="profile-layout">
+            <div>
+                <h2 class="h3 mb-3">ورش {{ person.name|first_name }} الجاية</h2>
+                {% if upcoming %}<div class="ws-grid">{% for w in upcoming %}{{ ws_card(w) }}{% endfor %}</div>
+                {% else %}{{ empty('fa-calendar', 'مفيش ورش جاية دلوقتي', 'تابع المدرب، ورش جديدة بتنزل باستمرار.') }}{% endif %}
+            </div>
+            <aside class="card-c card-pad">
+                <h2 class="h4">آراء المشتركين</h2>
+                {% for r in reviews %}
+                    <div class="review">{{ avatar(r.name, 'sm') }}<div><b class="small">{{ r.name }}</b> {{ stars(r.rating) }}{% if r.review %}<p>{{ r.review }}</p>{% endif %}<small>«{{ r.title }}» · {{ r.rated_at|time_ago }}</small></div></div>
+                {% else %}
+                    <p class="text-muted-c mb-0">لسه محدش قيّم.</p>
+                {% endfor %}
+                <p class="small text-muted-c mt-3 mb-0"><i class="fas fa-lock"></i> رقم المدرب بيظهر للمشترك بعد تأكيد الحجز.</p>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, cover, review_badge, empty, csrf with context %}
+{% block title %}اعتماد الورش{% endblock %}
+{% block content %}
+{{ page_head('اعتماد الورش', 'راجع بيانات الورشة (الموعد والمكان والمقاعد والسعر) قبل ما تظهر للمشتركين.', 'fa-clipboard-check') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row">
+            {% for k, v in REVIEW_STATUSES.items() %}<a href="{{ url_for('admin_workshops', status=k) }}" class="{{ 'active' if status == k }}">{{ v }} <small>({{ counts.get(k, 0) }})</small></a>{% endfor %}
+            <a href="{{ url_for('admin_workshops', status='all') }}" class="{{ 'active' if status not in REVIEW_STATUSES }}">الكل</a>
+        </div>
+        <form class="filter-bar" method="get" role="search">
+            <input type="hidden" name="status" value="{{ status }}">
+            <div class="search"><i class="fas fa-search"></i><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="اسم الورشة أو المدرب…" aria-label="بحث"></div>
+            <button class="btn btn-primary" type="submit">بحث</button>
+        </form>
+        <div class="row-list">
+            {% for w in workshops %}
+                <div class="card-c review-item">
+                    <a class="ri-cover" href="{{ url_for('workshop', workshop_id=w.id) }}">{{ cover(w) }}</a>
+                    <div class="row-body">
+                        <h3><a class="text-reset" href="{{ url_for('workshop', workshop_id=w.id) }}">{{ w.title }}</a> {{ review_badge(w.status) }}{% if w.trainer_status != 'approved' %} <span class="chip chip-amber">المدرب {{ REVIEW_STATUSES[w.trainer_status] }}</span>{% endif %}</h3>
+                        <p>{{ w.field_name }} · {{ w.trainer_name }} · {{ w.day|nice_date }} {{ w.start_time|nice_clock }} · {{ w.area }} · {{ w.seats }} مقعد · {{ w.price|money }}</p>
+                        <p style="color:var(--ink-2)">{{ w.description|truncate(180) }}</p>
+                        {% if w.review_note %}<p class="small">ملاحظة: {{ w.review_note }}</p>{% endif %}
+                    </div>
+                    <div class="row-actions">
+                        {% if w.status != 'approved' %}
+                            <form method="post" action="{{ url_for('admin_workshop_review', workshop_id=w.id) }}">{{ csrf() }}<input type="hidden" name="decision" value="approved"><input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-success btn-sm" type="submit"><i class="fas fa-check"></i> اعتماد</button></form>
+                        {% endif %}
+                        {% if w.status != 'suspended' %}
+                            <form method="post" action="{{ url_for('admin_workshop_review', workshop_id=w.id) }}" data-confirm="توقف «{{ w.title }}»؟" data-confirm-label="إيقاف" data-confirm-notes="السبب (هيوصل للمدرب)">{{ csrf() }}<input type="hidden" name="decision" value="suspended"><input type="hidden" name="notes"><input type="hidden" name="back" value="{{ request.full_path }}"><button class="btn btn-ghost btn-sm" type="submit"><i class="fas fa-pause"></i> إيقاف</button></form>
+                        {% endif %}
+                    </div>
+                </div>
+            {% else %}
+                {{ empty('fa-clipboard-check', 'مفيش ورش هنا', 'مفيش حاجة مستنياك في القائمة دي.') }}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

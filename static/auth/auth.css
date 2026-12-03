@@ -1,0 +1,27 @@
+/* Login and register: a card pinned to an indigo board with washi tape */
+.auth { display: grid; place-items: center; min-height: calc(100vh - 74px); padding: 46px 16px;
+    background: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 28px 28px,
+                radial-gradient(600px 300px at 90% 0%, rgba(242, 165, 65, .35), transparent 70%), radial-gradient(600px 300px at 0% 100%, rgba(176, 40, 95, .35), transparent 70%), var(--band); }
+.auth-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 250px; width: min(900px, 100%); border-radius: 22px; background: var(--surface); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .8); transform: rotate(-.6deg); }
+.auth-card::before { content: ''; position: absolute; top: -10px; left: 50%; width: 130px; height: 26px; margin-left: -65px; z-index: 2; background: repeating-linear-gradient(45deg, rgba(242, 165, 65, .85) 0 8px, rgba(255, 210, 140, .85) 8px 16px); transform: rotate(-3deg); }
+.auth-form { padding: 38px 34px 30px; transform: rotate(.6deg); }
+.auth-form h1 { margin: 0 0 4px; font-size: 1.9rem; }
+.auth-form > p { margin: 0 0 22px; color: var(--muted); }
+.auth-side { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 34px 22px; border-radius: 22px 0 0 22px; background: #3949AB; color: #E6E8FA; }
+.auth-side b { color: #fff; font-family: var(--font-title); font-size: 1.6rem; line-height: 1.35; }
+.auth-side ul { margin: 0; padding: 0; list-style: none; }
+.auth-side li { margin-bottom: 8px; font-size: 14px; }
+.auth-side li i { width: 22px; color: #F2A541; }
+.auth-foot { margin-top: 18px; color: var(--muted); font-size: 14px; text-align: center; }
+.role-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.role-pick label { cursor: pointer; }
+.role-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.role-pick span { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--line-2); font-weight: 700; }
+.role-pick span i { font-size: 20px; color: var(--muted); }
+.role-pick span small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.role-pick input:checked + span { border-color: var(--pri); background: var(--pri-soft); color: var(--pri-text); }
+.role-pick input:checked + span i { color: var(--pri-text); }
+.role-pick input:focus-visible + span { outline: 2px solid var(--pri); outline-offset: 2px; }
+@media (max-width: 767.98px) { .auth-card { grid-template-columns: minmax(0, 1fr); transform: none; } .auth-form { transform: none; padding: 32px 20px 24px; } .auth-side { display: none; } }
+.role-pick label, .role-pick span { min-width: 0; }
+@media (max-width: 399.98px) { .role-pick { grid-template-columns: minmax(0, 1fr); } }

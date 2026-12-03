@@ -1,0 +1,144 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import ws_card, avatar, stars with context %}
+{% block title %}الرئيسية{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='index/index.css') }}">{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="container hero-grid">
+        <div>
+            <span class="kicker">ورش هوايات بمدربين معتمدين</span>
+            <h1>وقت فراغك يستاهل <span class="scribble">هواية</span> تحبها</h1>
+            <p class="lead-c">رسم، فخار، خياطة، تصوير، طبخ وأشغال يدوية… دوّر على الورشة حسب المجال والموعد والسعر والمكان، اعرف المدرب وتقييماته، واحجز مقعدك في دقايق.</p>
+            <form class="hero-search" action="{{ url_for('workshops') }}" role="search">
+                <div class="hs-field"><i class="fas fa-search"></i><input type="search" name="q" placeholder="عايز تتعلم إيه؟" aria-label="اسم الورشة"></div>
+                <select name="field" aria-label="المجال"><option value="">كل المجالات</option>{% for f in fields %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}</select>
+                <select name="area" aria-label="المكان"><option value="">كل الأماكن</option>{% for a in AREAS %}<option>{{ a }}</option>{% endfor %}</select>
+                <button class="btn btn-acc" type="submit">دوّر</button>
+            </form>
+            <div class="hero-stats">
+                <div><b>{{ stats.workshops }}</b><span>ورشة جاية</span></div>
+                <div><b>{{ stats.trainers }}</b><span>مدرب معتمد</span></div>
+                <div><b>{{ stats.done }}</b><span>مقعد اتعلّم فيه</span></div>
+            </div>
+        </div>
+        <div class="collage" aria-hidden="true">
+            {% for w in soon[:3] %}
+                <a href="{{ url_for('workshop', workshop_id=w.id) }}" class="polaroid p{{ loop.index }}" tabindex="-1">
+                    <span class="ws-cover cov-{{ w.field_color or 'indigo' }}"><i class="fas {{ w.field_icon or 'fa-palette' }}"></i></span>
+                    <b>{{ w.title|truncate(26) }}</b><small>{{ w.day|nice_date }}</small>
+                </a>
+            {% endfor %}
+            <span class="tape t1"></span><span class="tape t2"></span>
+            <span class="sticker"><i class="fas fa-gift"></i> خصم {{ DISCOUNT }}٪<br>على أول حجز</span>
+        </div>
+    </div>
+</section>
+
+<section class="week-band">
+    <div class="container">
+        <div class="week">
+            <b class="week-title"><i class="far fa-calendar-alt"></i> ورش الأسبوع</b>
+            {% for d in week %}
+                <a href="{{ url_for('workshops', day=d) }}" class="wday {{ 'has' if per_day.get(d) }} {{ 'today' if loop.first }}">
+                    <small>{{ 'النهارده' if loop.first else d|day_name }}</small><b>{{ d[8:10]|int }}</b><span>{{ per_day.get(d, 0) }} ورشة</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal">
+            <div><span class="kicker">المجالات</span><h2>اختار المجال اللي يشدّك</h2><p>مش عارف تبدأ منين؟ جرّب <a href="{{ url_for('hobbies') }}">«اختار هوايتك»</a> في 4 أسئلة.</p></div>
+        </div>
+        <div class="field-grid reveal">
+            {% for f in fields %}
+                <a class="field-tile f-{{ f.color }}" href="{{ url_for('workshops', field=f.id) }}">
+                    <span class="ic"><i class="fas {{ f.icon }}"></i></span><b>{{ f.name }}</b><small>{{ f.n }} ورشة جاية</small>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="section pt-0">
+    <div class="container">
+        <div class="section-head reveal">
+            <div><span class="kicker">قريب</span><h2>أقرب الورش موعدًا</h2></div>
+            <a class="more" href="{{ url_for('workshops') }}">كل الورش <i class="fas fa-arrow-left"></i></a>
+        </div>
+        <div class="ws-grid reveal">{% for w in soon %}{{ ws_card(w) }}{% endfor %}</div>
+    </div>
+</section>
+
+<section class="section steps-band">
+    <div class="container">
+        <div class="section-head reveal"><div><span class="kicker">خطوات بسيطة</span><h2>من الفكرة لحد ما تتعلم</h2></div></div>
+        <div class="steps reveal">
+            <div class="step"><i class="fas fa-search"></i><b>دوّر</b><small>بالمجال والموعد والسعر والمكان.</small></div>
+            <div class="step"><i class="fas fa-id-card"></i><b>اعرف المدرب</b><small>خبرته وتقييمات اللي حضروا قبلك.</small></div>
+            <div class="step"><i class="fas fa-chair"></i><b>احجز مقعدك</b><small>النظام بيتأكد إن فيه مقاعد قبل الحجز.</small></div>
+            <div class="step"><i class="fas fa-star"></i><b>احضر وقيّم</b><small>المدرب يأكد حضورك، وانت تقيّم الورشة.</small></div>
+        </div>
+    </div>
+</section>
+
+{% if top %}
+<section class="section">
+    <div class="container">
+        <div class="section-head reveal">
+            <div><span class="kicker">بتقييم المشتركين</span><h2>ورش بيحبها الناس</h2></div>
+            <a class="more" href="{{ url_for('workshops', sort='rating') }}">الأعلى تقييمًا <i class="fas fa-arrow-left"></i></a>
+        </div>
+        <div class="ws-grid reveal">{% for w in top %}{{ ws_card(w) }}{% endfor %}</div>
+    </div>
+</section>
+{% endif %}
+
+<section class="section {{ 'pt-0' if top }}">
+    <div class="container">
+        <div class="section-head reveal">
+            <div><span class="kicker">المدربين</span><h2>مدربين معتمدين بعد مراجعة بياناتهم</h2></div>
+            <a class="more" href="{{ url_for('trainers') }}">كل المدربين <i class="fas fa-arrow-left"></i></a>
+        </div>
+        <div class="grid-4 reveal">
+            {% for t in trainers %}
+                <a class="trainer-card" href="{{ url_for('trainer', trainer_id=t.id) }}">
+                    {{ avatar(t.name, 'lg') }}<h3>{{ t.name }}</h3><span class="chip chip-pri">{{ t.specialty }}</span>
+                    <small>{{ t.experience_years }} سنين خبرة · {{ t.workshops_count }} ورشة</small>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% if reviews %}
+<section class="section pt-0">
+    <div class="container">
+        <div class="section-head reveal"><div><span class="kicker">آراء المشتركين</span><h2>قالوا إيه بعد الورشة؟</h2></div></div>
+        <div class="grid-3 reveal">
+            {% for r in reviews %}
+                <div class="quote">
+                    {{ stars(r.rating) }}
+                    <p>{{ r.review }}</p>
+                    <div class="d-flex align-items-center gap-2">{{ avatar(r.member_name, 'sm') }}<span><b class="d-block small">{{ r.member_name }}</b><small class="text-muted-c">{{ r.title|truncate(36) }}</small></span></div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="section pt-0">
+    <div class="container">
+        <div class="cta reveal">
+            <div>
+                <h2>إنت مدرب هواية؟</h2>
+                <p>اعرض ورشك، حدد مواعيدها ومقاعدها وسعرها، واستقبل الحجوزات وأكّد الحضور من مكان واحد. الإدارة بتراجع بياناتك وتعتمدك.</p>
+            </div>
+            <a href="{{ url_for('register', **{'as': 'trainer'}) }}" class="btn btn-acc btn-lg"><i class="fas fa-chalkboard-teacher"></i> انضم كمدرب</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import cover, status_badge, avatar, stars, csrf with context %}
+{% block title %}حجز {{ b.id|code }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='booking/booking.css') }}">{% endblock %}
+{% block content %}
+{% set order = {'pending': 1, 'confirmed': 2, 'completed': 3}.get(b.status, 0) %}
+<section class="section-sm">
+    <div class="container" style="max-width: 980px">
+        <nav class="mb-3 fw-bold small">
+            {% if role == 'member' %}<a href="{{ url_for('my_bookings') }}"><i class="fas fa-arrow-right"></i> حجوزاتي</a>
+            {% elif role == 'trainer' %}<a href="{{ url_for('trainer_workshop', workshop_id=b.workshop_id) }}"><i class="fas fa-arrow-right"></i> حجوزات الورشة</a>
+            {% else %}<a href="{{ url_for('admin_bookings') }}"><i class="fas fa-arrow-right"></i> كل الحجوزات</a>{% endif %}
+        </nav>
+        <div class="ticket">
+            <div class="t-main">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">{{ status_badge(b.status, b.attended) }}<span class="t-code ltr">{{ b.id|code }}</span></div>
+                <h1><a class="text-reset" href="{{ url_for('workshop', workshop_id=b.workshop_id) }}">{{ b.title }}</a></h1>
+                <div class="t-grid">
+                    <div><small>اليوم</small><b>{{ b.day|nice_date }}</b></div>
+                    <div><small>الساعة</small><b>{{ b.start_time|nice_clock }} ({{ b.hours }} س)</b></div>
+                    <div><small>المكان</small><b>{{ b.area }}</b></div>
+                    <div><small>المقاعد</small><b>{{ b.seats }}</b></div>
+                    <div><small>التكلفة</small><b>{{ b.cost|money }}{% if b.discount %} <span class="chip chip-acc">-{{ b.discount }}٪</span>{% endif %}</b></div>
+                    <div><small>اتحجز</small><b>{{ b.created_at|time_ago }}</b></div>
+                </div>
+                {% if b.address %}<p class="t-address"><i class="fas fa-map-marker-alt"></i> {{ b.address }}</p>{% endif %}
+            </div>
+            <div class="t-stub">
+                <span class="t-cover">{{ cover(b) }}</span>
+                <div class="barcode" aria-hidden="true"></div>
+                <span class="ltr">{{ b.id|code }}</span>
+            </div>
+        </div>
+
+        {% if b.status != 'cancelled' %}
+            <ol class="track">
+                {% for key, icon, label in [('pending', 'fa-paper-plane', 'قيد الانتظار'), ('confirmed', 'fa-check', 'مؤكد'), ('completed', 'fa-flag-checkered', 'مكتمل')] %}
+                    <li class="{{ 'done' if loop.index <= order }}"><span><i class="fas {{ icon }}"></i></span><b>{{ label }}</b></li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <div class="notice notice-red mt-3"><i class="fas fa-ban"></i><div><b>{{ 'لم يحضر' if b.attended == 0 else 'الحجز ملغي' }}</b>{% if b.cancel_reason %} — {{ b.cancel_reason }}{% endif %}</div></div>
+        {% endif %}
+
+        <div class="b-layout">
+            <div class="d-grid gap-3 align-content-start">
+                {% if b.status == 'pending' %}<div class="notice"><i class="fas fa-hourglass-half"></i><div>المقاعد اتحجزتلك، ومستنيين المدرب يأكد. هيوصلك إشعار أول ما يأكد.</div></div>
+                {% elif b.status == 'confirmed' and not is_past %}<div class="notice notice-green"><i class="fas fa-check-circle"></i><div>حجزك مؤكد! هيوصلك تذكير قبل الورشة بيوم. وريّ رقم الحجز للمدرب لما توصل.</div></div>{% endif %}
+                {% if b.note %}<div class="card-c card-pad"><h2 class="h6 text-muted-c">ملاحظتك للمدرب</h2><p class="mb-0">{{ b.note }}</p></div>{% endif %}
+
+                {% if role == 'member' and b.status == 'completed' %}
+                    <div class="card-c card-pad" id="rate">
+                        {% if b.rating %}
+                            <h2 class="h5">تقييمك</h2>{{ stars(b.rating) }}{% if b.review %}<p class="mt-2 mb-0">{{ b.review }}</p>{% endif %}
+                        {% else %}
+                            <h2 class="h5"><i class="fas fa-star" style="color:#E39B1B"></i> قيّم الورشة والمدرب</h2>
+                            <form method="post" action="{{ url_for('booking_rate', booking_id=b.id) }}" class="rate-form" data-validate>
+                                {{ csrf() }}
+                                <div class="star-input" role="radiogroup" aria-label="عدد النجوم">
+                                    {% for n in range(5, 0, -1) %}<input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" required><label for="star{{ n }}" title="{{ n }} من 5"><i class="fas fa-star"></i></label>{% endfor %}
+                                </div>
+                                <textarea class="form-control" name="review" rows="2" maxlength="500" placeholder="إيه اللي عجبك؟ وإيه اللي ممكن يتحسن؟" aria-label="رأيك"></textarea>
+                                <div><button class="btn btn-primary" type="submit">انشر التقييم</button></div>
+                            </form>
+                        {% endif %}
+                    </div>
+                {% elif role != 'member' and b.rating %}
+                    <div class="card-c card-pad"><h2 class="h6 text-muted-c">تقييم المشترك</h2>{{ stars(b.rating) }}{% if b.review %}<p class="mt-2 mb-0">{{ b.review }}</p>{% endif %}</div>
+                {% endif %}
+
+                {% if role == 'member' and b.status in ('pending', 'confirmed') %}
+                    <div class="card-c card-pad">
+                        {% if can_cancel %}
+                            <form method="post" action="{{ url_for('booking_cancel', booking_id=b.id) }}" data-confirm="تلغي الحجز {{ b.id|code }}؟ المقاعد هترجع متاحة لغيرك." data-confirm-label="إلغاء الحجز">
+                                {{ csrf() }}<button class="btn btn-ghost" type="submit"><i class="fas fa-times"></i> إلغاء الحجز</button>
+                            </form>
+                            <small class="text-muted-c d-block mt-2">الإلغاء متاح لحد قبل الورشة بـ {{ CANCEL_HOURS }} ساعة.</small>
+                        {% else %}
+                            <p class="mb-0 text-muted-c"><i class="fas fa-info-circle"></i> فاضل أقل من {{ CANCEL_HOURS }} ساعة على الورشة، مينفعش تلغي من هنا. كلّم المدرب.</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+            <aside class="card-c card-pad">
+                {% set show_contact = b.status in ('confirmed', 'completed') or role == 'admin' %}
+                {% if role == 'member' %}
+                    <h2 class="h6 text-muted-c mb-3">المدرب</h2>
+                    <a class="d-flex align-items-center gap-3 text-reset" href="{{ url_for('trainer', trainer_id=b.trainer_id) }}">{{ avatar(b.trainer_name, 'lg') }}<b>{{ b.trainer_name }}</b></a>
+                    {% if show_contact %}<p class="contact"><i class="fas fa-phone-alt"></i> <a class="ltr" href="tel:{{ b.trainer_phone }}">{{ b.trainer_phone }}</a></p>
+                    {% else %}<p class="locked"><i class="fas fa-lock"></i> رقم المدرب هيظهر بعد تأكيد الحجز.</p>{% endif %}
+                {% else %}
+                    <h2 class="h6 text-muted-c mb-3">المشترك</h2>
+                    <div class="d-flex align-items-center gap-3">{{ avatar(b.member_name, 'lg') }}<b>{{ b.member_name }}</b></div>
+                    {% if show_contact or role == 'trainer' %}<p class="contact"><i class="fas fa-phone-alt"></i> <a class="ltr" href="tel:{{ b.member_phone }}">{{ b.member_phone }}</a></p>{% endif %}
+                    {% if role == 'admin' %}<p class="contact mt-1"><i class="fas fa-chalkboard-teacher"></i> {{ b.trainer_name }}</p>{% endif %}
+                {% endif %}
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head with context %}
+{% block title %}اختار هوايتك{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='hobbies/hobbies.css') }}">{% endblock %}
+{% block content %}
+{{ page_head('اختار هوايتك', 'مش عارف تبدأ بإيه؟ جاوب على 4 أسئلة سريعة وهنرشّحلك مجالات تناسبك.', 'fa-magic') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="quiz card-c" id="quiz" data-fields='{{ fields|map(attribute="id")|list|tojson }}'>
+            <div class="quiz-progress"><i id="quizBar"></i></div>
+            {% for question, yes, no in quiz %}
+                <div class="q-step" data-step="{{ loop.index0 }}" {{ 'hidden' if not loop.first }}>
+                    <span class="q-num">سؤال {{ loop.index }} من {{ quiz|length }}</span>
+                    <h2>{{ question }}</h2>
+                    <div class="q-answers">
+                        <button type="button" class="q-btn" data-yes='{{ yes|tojson }}' data-no='{{ no|tojson }}' data-answer="yes"><i class="far fa-smile-beam"></i> أيوه جدًا</button>
+                        <button type="button" class="q-btn" data-answer="skip"><i class="far fa-meh"></i> مش فارقة</button>
+                        <button type="button" class="q-btn" data-yes='{{ no|tojson }}' data-no='{{ yes|tojson }}' data-answer="no"><i class="far fa-frown"></i> لأ</button>
+                    </div>
+                </div>
+            {% endfor %}
+            <div class="q-result" id="quizResult" hidden>
+                <span class="q-num">النتيجة</span>
+                <h2>المجالات اللي شبهك 🎨</h2>
+                <div class="q-picks" id="quizPicks"></div>
+                <button type="button" class="btn btn-ghost btn-sm mt-3" id="quizAgain"><i class="fas fa-redo"></i> جاوب تاني</button>
+            </div>
+        </div>
+
+        <div class="section-head mt-5"><div><span class="kicker">كل المجالات</span><h2>اكتشف الهوايات</h2></div></div>
+        <div class="field-grid">
+            {% for f in fields %}
+                <a class="field-tile f-{{ f.color }}" href="{{ url_for('workshops', field=f.id) }}" data-field-id="{{ f.id }}" data-name="{{ f.name }}" data-icon="{{ f.icon }}">
+                    <span class="ic"><i class="fas {{ f.icon }}"></i></span>
+                    <b>{{ f.name }}</b>
+                    {% if f.description %}<small>{{ f.description }}</small>{% endif %}
+                    <span class="d-flex flex-wrap gap-2 mt-auto pt-2"><span class="chip">{{ f.n }} ورشة جاية</span>{% if f.from_price is not none %}<span class="chip chip-acc">من {{ f.from_price|money }}</span>{% endif %}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block page_js %}<script src="{{ url_for('static', filename='hobbies/hobbies.js') }}"></script>{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'layouts/base.html' %}
+{% block title %}حساب جديد{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='auth/auth.css') }}">{% endblock %}
+{% block content %}
+<section class="auth">
+    <div class="auth-card">
+        <form class="auth-form" method="post" data-validate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <h1>اعمل حسابك ✂️</h1>
+            <p>اختار نوع الحساب وابدأ.</p>
+            <div class="role-pick" role="radiogroup" aria-label="نوع الحساب">
+                <label><input type="radio" name="role" value="member" {{ 'checked' if form.role != 'trainer' }}><span><i class="fas fa-user"></i><span>مشترك<small>عايز أحجز ورش</small></span></span></label>
+                <label><input type="radio" name="role" value="trainer" {{ 'checked' if form.role == 'trainer' }}><span><i class="fas fa-chalkboard-teacher"></i><span>مدرب<small>عايز أعرض ورشي</small></span></span></label>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6" data-field><label class="form-label" for="name">الاسم</label><input class="form-control" id="name" name="name" value="{{ form.name }}" minlength="3" maxlength="60" required autocomplete="name"></div>
+                <div class="col-sm-6" data-field><label class="form-label" for="phone">رقم الموبايل</label><input class="form-control ltr text-start" id="phone" name="phone" value="{{ form.phone }}" pattern="01[0125][0-9]{8}" required inputmode="tel" autocomplete="tel" data-msg="11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015."></div>
+                <div class="col-12" data-field><label class="form-label" for="email">الإيميل</label><input class="form-control ltr text-start" type="email" id="email" name="email" value="{{ form.email }}" required autocomplete="email"></div>
+                <div class="col-sm-8 trainer-only" data-field><label class="form-label" for="specialty">تخصصك كمدرب</label><input class="form-control" id="specialty" name="specialty" value="{{ form.specialty }}" maxlength="60" placeholder="مثلاً: رسم بالألوان المائية"></div>
+                <div class="col-sm-4 trainer-only" data-field><label class="form-label" for="experience_years">سنين الخبرة</label><input class="form-control" type="number" id="experience_years" name="experience_years" value="{{ form.experience_years }}" min="0" max="60"></div>
+                <div class="col-sm-6" data-field>
+                    <label class="form-label" for="password">كلمة المرور</label>
+                    <div class="password-wrap"><input class="form-control" type="password" id="password" name="password" minlength="6" required autocomplete="new-password" data-msg="6 حروف على الأقل."><button type="button" class="icon-btn" data-toggle-password="password" aria-label="إظهار كلمة المرور"><i class="far fa-eye"></i></button></div>
+                </div>
+                <div class="col-sm-6" data-field><label class="form-label" for="confirm">تأكيد كلمة المرور</label><input class="form-control" type="password" id="confirm" name="confirm" minlength="6" required autocomplete="new-password"></div>
+            </div>
+            <p class="small text-muted-c trainer-only"><i class="fas fa-user-check"></i> حساب المدرب بيتراجع من الإدارة الأول، وبعد الاعتماد تقدر تضيف ورشك.</p>
+            <button class="btn btn-primary btn-lg w-100" type="submit"><i class="fas fa-user-plus"></i> إنشاء الحساب</button>
+            <p class="auth-foot">عندك حساب؟ <a href="{{ url_for('login') }}">ادخل</a></p>
+        </form>
+        <div class="auth-side" aria-hidden="true">
+            <b>اتعلّم، اتبسط،<br>واعمل حاجة بإيدك</b>
+            <ul>
+                <li><i class="fas fa-gift"></i> خصم {{ DISCOUNT }}٪ على أول حجز</li>
+                <li><i class="fas fa-palette"></i> {{ nav_fields|length }} مجالات هوايات</li>
+                <li><i class="fas fa-star"></i> تقييمات حقيقية</li>
+            </ul>
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block page_js %}
+<script>
+    // Show the trainer fields only when «مدرب» is picked (they are required for trainers).
+    (function () {
+        var radios = document.querySelectorAll('input[name="role"]');
+        function sync() {
+            var trainer = document.querySelector('input[name="role"]:checked').value === 'trainer';
+            document.querySelectorAll('.trainer-only').forEach(function (el) {
+                el.hidden = !trainer;
+                el.querySelectorAll('input').forEach(function (input) { input.required = trainer; });
+            });
+        }
+        radios.forEach(function (r) { r.addEventListener('change', sync); });
+        sync();
+    })();
+</script>
+{% endblock %}

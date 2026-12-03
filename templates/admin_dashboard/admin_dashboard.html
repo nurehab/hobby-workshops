@@ -1,0 +1,44 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, cover, status_badge, seats_meter with context %}
+{% block title %}التقارير{% endblock %}
+{% block content %}
+{% call page_head('لوحة التحكم والتقارير', 'إحصائيات الحجوزات والورش الأكثر إقبالًا، وطلبات الاعتماد.', 'fa-chart-pie') %}
+    {% if stats.pending_trainers %}<a href="{{ url_for('admin_trainers') }}" class="btn btn-acc"><i class="fas fa-user-check"></i> {{ stats.pending_trainers }} مدرب مستني</a>{% endif %}
+    {% if stats.pending_workshops %}<a href="{{ url_for('admin_workshops') }}" class="btn btn-glass"><i class="fas fa-clipboard-check"></i> {{ stats.pending_workshops }} ورشة مستنية</a>{% endif %}
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        <div class="grid-4 mb-4">
+            <a class="stat text-reset" href="{{ url_for('admin_bookings') }}"><span class="stat-icon"><i class="fas fa-ticket-alt"></i></span><div><strong>{{ stats.bookings }}</strong><span>حجز · {{ stats.seats }} مقعد</span></div></a>
+            <div class="stat"><span class="stat-icon green"><i class="fas fa-coins"></i></span><div><strong>{{ stats.revenue|money }}</strong><span>قيمة الحجوزات · عمولة {{ stats.commission|money }}</span></div></div>
+            <a class="stat text-reset" href="{{ url_for('admin_workshops', status='approved') }}"><span class="stat-icon sec"><i class="fas fa-calendar-check"></i></span><div><strong>{{ stats.workshops }}</strong><span>ورشة جاية معتمدة</span></div></a>
+            <a class="stat text-reset" href="{{ url_for('admin_users') }}"><span class="stat-icon acc"><i class="fas fa-users"></i></span><div><strong>{{ stats.members }}</strong><span>مشترك · {{ stats.trainers }} مدرب</span></div></a>
+        </div>
+        <div class="grid-2 mb-4">
+            <div class="card-c card-pad">
+                <h2 class="mb-3">المقاعد المحجوزة حسب المجال</h2>
+                {% set most = (by_field|map(attribute='n')|max) if by_field else 0 %}
+                {% for f in by_field %}<div class="bar-row"><span><i class="fas {{ f.icon }}" style="color:var(--pri-text);width:18px"></i> {{ f.name }}</span><span class="bar"><i style="width: {{ (f.n / most * 100) if most else 0 }}%"></i></span><b>{{ f.n }}</b></div>{% endfor %}
+            </div>
+            <div class="card-c card-pad">
+                <h2 class="mb-3">الحجوزات حسب الحالة</h2>
+                {% set total = by_status|sum(attribute='n') %}
+                <div class="status-bars">
+                    {% for s in by_status %}<a href="{{ url_for('admin_bookings', status=s.status) }}" class="sb s-{{ s.status }}" style="flex: {{ s.n }}" title="{{ STATUSES[s.status] }}: {{ s.n }}"></a>{% endfor %}
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">{% for s in by_status %}<a href="{{ url_for('admin_bookings', status=s.status) }}" class="badge-s s-{{ s.status }}">{{ STATUSES[s.status] }}: {{ s.n }}</a>{% endfor %}</div>
+                <h2 class="mt-4 mb-2 h5">الأكثر إقبالًا</h2>
+                {% for w in popular %}
+                    <a class="dash-row" href="{{ url_for('workshop', workshop_id=w.id) }}"><span class="flex-grow-1"><b>{{ w.title }}</b><small>{{ w.trainer_name }} · {{ w.day|nice_date }}</small></span><span class="chip chip-pri">{{ w.booked }}/{{ w.seats }}</span></a>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="card-c card-pad">
+            <h2 class="mb-2">آخر الحجوزات</h2>
+            {% for b in latest %}
+                <a class="dash-row" href="{{ url_for('booking', booking_id=b.id) }}"><span class="flex-grow-1"><b>{{ b.member_name }}</b> · {{ b.title }}<small class="ltr text-end">{{ b.id|code }} · {{ b.seats }} مقعد · {{ b.cost|money }}</small></span>{{ status_badge(b.status, b.attended) }}</a>
+            {% else %}<p class="text-muted-c mb-0">لسه مفيش حجوزات.</p>{% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import cover, status_badge, page_head, empty with context %}
+{% block title %}حجوزاتي{% endblock %}
+{% block content %}
+{% call page_head('حجوزاتي', 'تابع حالة كل حجز من التسجيل لحد ما الورشة تخلص.', 'fa-ticket-alt') %}
+    <a href="{{ url_for('workshops') }}" class="btn btn-acc"><i class="fas fa-search"></i> احجز ورشة</a>
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        {% set active = bookings|selectattr('status', 'in', ['pending', 'confirmed'])|list %}
+        <div class="grid-4 mb-4">
+            <div class="stat"><span class="stat-icon acc"><i class="fas fa-hourglass-half"></i></span><div><strong>{{ bookings|selectattr('status', 'equalto', 'pending')|list|length }}</strong><span>قيد الانتظار</span></div></div>
+            <div class="stat"><span class="stat-icon green"><i class="fas fa-check-circle"></i></span><div><strong>{{ bookings|selectattr('status', 'equalto', 'confirmed')|list|length }}</strong><span>مؤكد</span></div></div>
+            <div class="stat"><span class="stat-icon"><i class="fas fa-flag-checkered"></i></span><div><strong>{{ bookings|selectattr('status', 'equalto', 'completed')|list|length }}</strong><span>ورشة حضرتها</span></div></div>
+            <div class="stat"><span class="stat-icon sec"><i class="fas fa-wallet"></i></span><div><strong>{{ spent|money }}</strong><span>إجمالي حجوزاتك</span></div></div>
+        </div>
+        {% if to_rate %}<div class="notice"><i class="fas fa-star"></i><div>عندك {{ to_rate|length }} ورشة خلصت ومستنية تقييمك: {% for b in to_rate %}<a href="{{ url_for('booking', booking_id=b.id) }}#rate">{{ b.title }}</a>{{ '، ' if not loop.last }}{% endfor %}</div></div>{% endif %}
+        {% if bookings %}
+            <div class="row-list">
+                {% for b in bookings %}
+                    <a class="card-c ticket-row text-reset {{ 'faded' if b.status == 'cancelled' }}" href="{{ url_for('booking', booking_id=b.id) }}">
+                        <span class="tr-date"><b>{{ b.day[8:10]|int }}</b><small>{{ b.day|month_name }}</small></span>
+                        <span class="mini-cover">{{ cover(b) }}</span>
+                        <span class="row-body"><h3>{{ b.title }}</h3><p>{{ b.day|day_name }} · {{ b.start_time|nice_clock }} · {{ b.area }} · {{ b.seats }} مقعد · {{ b.cost|money }}</p><p class="ltr text-end small">{{ b.id|code }}</p></span>
+                        {{ status_badge(b.status, b.attended) }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ empty('fa-ticket-alt', 'لسه محجزتش', 'دوّر على ورشة تعجبك واحجز أول مقعد بخصم ' ~ DISCOUNT ~ '٪.', url_for('workshops'), 'تصفّح الورش') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

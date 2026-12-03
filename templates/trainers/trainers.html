@@ -1,0 +1,25 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import avatar, stars, page_head, empty with context %}
+{% block title %}المدربين{% endblock %}
+{% block content %}
+{% call page_head('المدربين', 'كل مدرب هنا اتراجعت بياناته واتعتمد من الإدارة قبل ما ورشه تظهر.', 'fa-chalkboard-teacher') %}
+    {% if not current_user %}<a href="{{ url_for('register', **{'as': 'trainer'}) }}" class="btn btn-acc"><i class="fas fa-plus"></i> انضم كمدرب</a>{% endif %}
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        {% if trainers %}
+            <div class="grid-4">
+                {% for t in trainers %}
+                    <a class="trainer-card" href="{{ url_for('trainer', trainer_id=t.id) }}">
+                        {{ avatar(t.name, 'lg') }}<h3>{{ t.name }}</h3><span class="chip chip-pri">{{ t.specialty }}</span>
+                        <small>{{ t.experience_years }} سنين خبرة · {{ t.workshops_count }} ورشة</small>
+                        {% if t.rating %}<span>{{ stars(t.rating) }} <small>{{ t.rating }}</small></span>{% else %}<small>لسه مفيش تقييمات</small>{% endif %}
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ empty('fa-chalkboard-teacher', 'لسه مفيش مدربين معتمدين', 'أول ما الإدارة تعتمد مدربين هيظهروا هنا.') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, cover, csrf with context %}
+{% block title %}{{ 'تعديل ورشة' if editing else 'ورشة جديدة' }}{% endblock %}
+{% block content %}
+{% call page_head('تعديل «' ~ editing.title ~ '»' if editing else 'أضف ورشة جديدة', 'الإدارة بتراجع الورشة الجديدة وتعتمدها قبل ما تظهر للمشتركين.', 'fa-pen' if editing else 'fa-calendar-plus') %}
+    <a href="{{ url_for('trainer_workshop', workshop_id=editing.id) if editing else url_for('studio') }}" class="btn btn-glass"><i class="fas fa-arrow-right"></i> رجوع</a>
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        <form method="post" enctype="multipart/form-data" class="admin-split" data-validate>
+            {{ csrf() }}
+            <div class="card-c card-pad side-form">
+                <h2><i class="fas fa-image" style="color:var(--pri-text)"></i> صورة الورشة (اختياري)</h2>
+                <div class="photo-preview" id="photoPreview">{% if editing %}{{ cover(editing) }}{% else %}<span class="ph"><i class="fas fa-palette"></i><small>لو مرفعتش صورة، هنعمل غلاف بلون المجال</small></span>{% endif %}</div>
+                <input class="form-control" type="file" id="image" name="image" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="صورة الورشة">
+                <h2 class="mt-2"><i class="fas fa-toolbox" style="color:var(--sec-text)"></i> الأدوات والخامات</h2>
+                <div data-field><textarea class="form-control" id="materials" name="materials" rows="5" maxlength="800" placeholder="أداة أو خامة في كل سطر" aria-label="الأدوات والخامات">{{ form.materials }}</textarea></div>
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="materials_included" value="1" {{ 'checked' if included }}> <span>الخامات متوفرة في الورشة وداخلة في السعر</span></label>
+            </div>
+            <div class="card-c card-pad">
+                <div class="row g-3">
+                    <div class="col-md-8" data-field><label class="form-label" for="title">عنوان الورشة</label><input class="form-control" id="title" name="title" value="{{ form.title }}" minlength="5" maxlength="100" required></div>
+                    <div class="col-md-4" data-field><label class="form-label" for="field_id">المجال</label>
+                        <select class="form-select" id="field_id" name="field_id" required><option value="">اختار…</option>{% for f in fields %}<option value="{{ f.id }}" {{ 'selected' if form.field_id == f.id|string }}>{{ f.name }}</option>{% endfor %}</select></div>
+                    <div class="col-12" data-field><label class="form-label" for="description">الوصف</label><textarea class="form-control" id="description" name="description" rows="4" minlength="20" maxlength="1500" required data-counter="descCount" placeholder="هيتعلموا إيه؟ وهيخرجوا بإيه في آخر الورشة؟">{{ form.description }}</textarea><div class="form-hint"><span id="descCount"></span> حرف</div></div>
+                    <div class="col-md-6"><span class="form-label d-block">المستوى</span><div class="choice-row">{% for k, v in LEVELS.items() %}<label><input type="radio" name="level" value="{{ k }}" {{ 'checked' if form.level == k }}><span>{{ v }}</span></label>{% endfor %}</div></div>
+                    <div class="col-md-6"><span class="form-label d-block">الفئة</span><div class="choice-row">{% for k, v in AGES.items() %}<label><input type="radio" name="age_group" value="{{ k }}" {{ 'checked' if form.age_group == k }}><span>{{ v }}</span></label>{% endfor %}</div></div>
+                    <div class="col-md-4 col-6" data-field><label class="form-label" for="day">التاريخ</label><input class="form-control" type="date" id="day" name="day" value="{{ form.day }}" min="{{ today }}" required></div>
+                    <div class="col-md-4 col-6" data-field><label class="form-label" for="start_time">الساعة</label><input class="form-control" type="time" id="start_time" name="start_time" value="{{ form.start_time }}" required></div>
+                    <div class="col-md-4" data-field><label class="form-label" for="hours">المدة (ساعات)</label><input class="form-control" type="number" id="hours" name="hours" value="{{ form.hours }}" min="1" max="8" required></div>
+                    <div class="col-md-4" data-field><label class="form-label" for="area">المكان</label><select class="form-select" id="area" name="area" required><option value="">اختار…</option>{% for a in AREAS %}<option {{ 'selected' if form.area == a }}>{{ a }}</option>{% endfor %}</select></div>
+                    <div class="col-md-8" data-field><label class="form-label" for="address">العنوان بالتفصيل</label><input class="form-control" id="address" name="address" value="{{ form.address }}" maxlength="200" placeholder="اسم المكان والشارع، أو «الرابط بيوصل بعد التأكيد»"></div>
+                    <div class="col-6" data-field><label class="form-label" for="seats">عدد المقاعد</label><input class="form-control" type="number" id="seats" name="seats" value="{{ form.seats }}" min="{{ editing.booked if editing and editing.booked else 1 }}" max="100" required>{% if editing and editing.booked %}<div class="form-hint">محجوز منها {{ editing.booked }}.</div>{% endif %}</div>
+                    <div class="col-6" data-field><label class="form-label" for="price">سعر المقعد (ج.م)</label><input class="form-control" type="number" id="price" name="price" value="{{ form.price }}" min="0" max="20000" required><div class="form-hint">بعد عمولة النظام {{ COMMISSION }}٪.</div></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button class="btn btn-primary btn-lg" type="submit"><i class="fas fa-check"></i> {{ 'حفظ التعديلات' if editing else 'إضافة الورشة' }}</button>
+                    <a class="btn btn-ghost btn-lg" href="{{ url_for('studio') }}">إلغاء</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+{% block page_js %}
+<script>
+    document.getElementById('image').addEventListener('change', function () {
+        var file = this.files && this.files[0];
+        var box = document.getElementById('photoPreview');
+        if (!file || !file.type.startsWith('image/')) { return; }
+        var img = document.createElement('img');
+        img.alt = 'معاينة الصورة';
+        img.src = URL.createObjectURL(file);
+        box.innerHTML = '';
+        box.appendChild(img);
+    });
+</script>
+{% endblock %}

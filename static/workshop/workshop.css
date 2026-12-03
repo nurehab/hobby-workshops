@@ -1,0 +1,38 @@
+/* Workshop details */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--muted); font-size: 13.5px; }
+.crumbs i { font-size: 10px; }
+.crumbs span { color: var(--ink); font-weight: 700; }
+.ws-layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 28px; align-items: start; }
+@media (max-width: 991.98px) { .ws-layout { grid-template-columns: minmax(0, 1fr); } .ws-side { position: static !important; } }
+.ws-hero { position: relative; overflow: hidden; border-radius: 22px; box-shadow: var(--shadow); }
+.ws-hero .ws-cover { aspect-ratio: 16 / 8; }
+.ws-hero .ws-cover > i { font-size: 76px; }
+.hero-date { position: absolute; top: 16px; right: 16px; z-index: 2; display: flex; flex-direction: column; align-items: center; min-width: 78px; padding: 10px 12px; border-radius: 16px; background: #FFFDF7; color: #1E1B2E; line-height: 1.15; box-shadow: 0 12px 24px -12px rgba(0, 0, 0, .6); }
+.hero-date b { font-family: var(--font-title); font-size: 2.2rem; color: #3949AB; }
+.hero-date span { font-weight: 800; font-size: 13px; }
+.hero-date small { color: #6C6880; font-size: 11.5px; }
+.ws-title { margin: 14px 0 8px; font-size: clamp(1.6rem, 3.6vw, 2.3rem); }
+.ws-desc { color: var(--ink-2); font-size: 1.04rem; white-space: pre-line; }
+.materials { border: 2px dashed var(--line-2); background: var(--surface); }
+.materials h2 i { color: var(--sec-text); }
+.tick-list { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 24px; }
+.tick-list li { position: relative; padding: 4px 26px 4px 0; color: var(--ink-2); break-inside: avoid; }
+.tick-list li::before { content: '\f00c'; position: absolute; right: 0; top: 4px; font-family: 'Font Awesome 5 Free'; font-weight: 900; color: var(--green); }
+@media (max-width: 575.98px) { .tick-list { columns: 1; } }
+.ws-side { display: grid; gap: 16px; position: sticky; top: 96px; }
+.book-card { border: 2px solid var(--pri); box-shadow: 0 0 0 4px var(--pri-soft), var(--shadow); }
+.price-big { margin-bottom: 12px; font-family: var(--font-title); font-size: 2rem; color: var(--pri-text); line-height: 1.2; }
+.price-big small { font-family: var(--font-body); font-size: 14px; color: var(--muted); }
+.facts { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.facts li { display: grid; grid-template-columns: 26px 70px minmax(0, 1fr); align-items: baseline; gap: 4px; font-size: 14px; }
+.facts li i { color: var(--sec-text); }
+.facts li span { color: var(--muted); font-size: 13px; }
+.book-form { display: grid; gap: 12px; padding-top: 14px; border-top: 2px dashed var(--line); }
+.seat-picker { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper .form-control { width: 64px; text-align: center; font-weight: 800; padding: 8px; -moz-appearance: textfield; }
+.stepper .form-control::-webkit-inner-spin-button { -webkit-appearance: none; }
+.total { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.total span:not(.chip) { margin-inline-start: auto; color: var(--muted); font-size: 13.5px; }
+.total b { font-family: var(--font-title); font-size: 1.4rem; color: var(--ink); }
+.trainer-mini:hover { border-color: var(--pri); }

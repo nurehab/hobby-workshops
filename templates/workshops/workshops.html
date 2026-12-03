@@ -1,0 +1,36 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import ws_card, page_head, empty with context %}
+{% block title %}{{ field.name if field else 'الورش' }}{% endblock %}
+{% block content %}
+{{ page_head('ورش ' ~ field.name if field else 'كل الورش', field.description if field and field.description else 'دوّر وصفّي حسب المجال والتاريخ والسعر والمكان والمستوى.', field.icon if field else 'fa-palette') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row" aria-label="المجالات">
+            {% set keep = {'q': q or None, 'area': area or None, 'day': day or None, 'max_price': max_price or None, 'level': level or None, 'age': age or None, 'available': '1' if available else None, 'sort': sort} %}
+            <a href="{{ url_for('workshops', **keep) }}" class="{{ 'active' if not field_id }}"><i class="fas fa-th"></i> الكل</a>
+            {% for f in fields %}<a href="{{ url_for('workshops', field=f.id, **keep) }}" class="{{ 'active' if field_id == f.id }}"><i class="fas {{ f.icon }}"></i> {{ f.name }}</a>{% endfor %}
+        </div>
+        <form class="filter-bar" method="get" role="search">
+            {% if field_id %}<input type="hidden" name="field" value="{{ field_id }}">{% endif %}
+            <div class="search"><i class="fas fa-search"></i><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="اسم الورشة أو المدرب…" aria-label="بحث"></div>
+            <select class="form-select" name="area" aria-label="المكان" onchange="this.form.submit()"><option value="">كل الأماكن</option>{% for a in AREAS %}<option {{ 'selected' if area == a }}>{{ a }}</option>{% endfor %}</select>
+            <input class="form-control filter-date" type="date" name="day" value="{{ day }}" min="{{ today }}" aria-label="التاريخ" onchange="this.form.submit()">
+            <select class="form-select" name="max_price" aria-label="أقصى سعر" onchange="this.form.submit()">
+                <option value="">أي سعر</option>{% for p in [200, 300, 400, 600] %}<option value="{{ p }}" {{ 'selected' if max_price == p }}>لحد {{ p }} ج.م</option>{% endfor %}
+            </select>
+            <select class="form-select" name="level" aria-label="المستوى" onchange="this.form.submit()"><option value="">أي مستوى</option>{% for k, v in LEVELS.items() %}<option value="{{ k }}" {{ 'selected' if level == k }}>{{ v }}</option>{% endfor %}</select>
+            <select class="form-select" name="age" aria-label="الفئة" onchange="this.form.submit()"><option value="">كل الأعمار</option><option value="adults" {{ 'selected' if age == 'adults' }}>للكبار</option><option value="kids" {{ 'selected' if age == 'kids' }}>للأطفال</option></select>
+            <select class="form-select" name="sort" aria-label="الترتيب" onchange="this.form.submit()">{% for k, v in SORTS.items() %}<option value="{{ k }}" {{ 'selected' if sort == k }}>{{ v }}</option>{% endfor %}</select>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="available" value="1" {{ 'checked' if available }} onchange="this.form.submit()"> <span>فيها مقاعد</span></label>
+            <button class="btn btn-primary" type="submit">دوّر</button>
+        </form>
+        <p class="text-muted-c mb-3">{{ workshops|length }} ورشة{% if q %} لـ «{{ q }}»{% endif %}{% if day %} يوم {{ day|nice_date }}{% endif %}{% if area %} في {{ area }}{% endif %}
+            {% if q or area or day or max_price or level or age or available %} · <a href="{{ url_for('workshops', field=field_id) }}">شيل الفلاتر</a>{% endif %}</p>
+        {% if workshops %}
+            <div class="ws-grid">{% for w in workshops %}{{ ws_card(w) }}{% endfor %}</div>
+        {% else %}
+            {{ empty('fa-search', 'مفيش ورش بالشكل ده', 'جرّب يوم تاني أو مكان تاني، أو شيل الفلاتر.', url_for('workshops'), 'كل الورش') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

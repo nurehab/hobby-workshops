@@ -1,0 +1,55 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import status_badge, review_badge, seats_meter, avatar, stars, page_head, empty, csrf with context %}
+{% block title %}حجوزات {{ w.title }}{% endblock %}
+{% block content %}
+{% call page_head(w.title, w.day|nice_date ~ ' · ' ~ w.start_time|nice_clock ~ ' · ' ~ w.area, 'fa-list-ul') %}
+    <a href="{{ url_for('workshop', workshop_id=w.id) }}" class="btn btn-glass"><i class="far fa-eye"></i> صفحة الورشة</a>
+    <a href="{{ url_for('workshop_form', workshop_id=w.id) }}" class="btn btn-acc"><i class="fas fa-pen"></i> تعديل</a>
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        {% if w.status != 'approved' %}<div class="notice {{ 'notice-red' if w.status == 'suspended' }}"><i class="fas fa-info-circle"></i><div>الورشة {{ REVIEW_STATUSES[w.status] }}{% if w.status == 'pending' %} — هتظهر للمشتركين بعد اعتماد الإدارة{% endif %}.{% if w.review_note %} ملاحظة الإدارة: {{ w.review_note }}{% endif %}</div></div>{% endif %}
+        <div class="grid-4 mb-4">
+            <div class="stat"><span class="stat-icon"><i class="fas fa-chair"></i></span><div><strong>{{ w.booked }} / {{ w.seats }}</strong><span>مقعد محجوز</span></div></div>
+            <div class="stat"><span class="stat-icon acc"><i class="fas fa-hourglass-half"></i></span><div><strong>{{ bookings|selectattr('status', 'equalto', 'pending')|list|length }}</strong><span>قيد الانتظار</span></div></div>
+            <div class="stat"><span class="stat-icon green"><i class="fas fa-check"></i></span><div><strong>{{ bookings|selectattr('status', 'equalto', 'confirmed')|list|length }}</strong><span>مؤكد</span></div></div>
+            <div class="stat"><span class="stat-icon sec"><i class="fas fa-star"></i></span><div><strong>{{ w.rating or '–' }}</strong><span>تقييم الورشة</span></div></div>
+        </div>
+        <div style="max-width:420px">{{ seats_meter(w) }}</div>
+        {% if started %}<div class="notice notice-green"><i class="fas fa-user-check"></i><div>الورشة بدأت — سجّل حضور كل حجز مؤكد: «حضر» يخلّي الحجز مكتمل، و«محضرش» يلغيه.</div></div>{% endif %}
+        {% if bookings %}
+            <div class="table-wrap">
+                <table class="table-c">
+                    <thead><tr><th>رقم الحجز</th><th>المشترك</th><th>المقاعد</th><th>التكلفة</th><th>الحالة</th><th></th></tr></thead>
+                    <tbody>
+                        {% for b in bookings %}
+                            <tr class="{{ 'off' if b.status == 'cancelled' }}">
+                                <td><a class="cell-title ltr" href="{{ url_for('booking', booking_id=b.id) }}">{{ b.id|code }}</a><div class="cell-sub">{{ b.created_at|time_ago }}</div></td>
+                                <td><div class="d-flex align-items-center gap-2">{{ avatar(b.member_name, 'sm') }}<div><div class="cell-title">{{ b.member_name }}</div><div class="cell-sub ltr text-end">{{ b.member_phone }}</div>{% if b.note %}<div class="cell-sub">«{{ b.note }}»</div>{% endif %}</div></div></td>
+                                <td>{{ b.seats }}</td>
+                                <td>{{ b.cost|money }}</td>
+                                <td>{{ status_badge(b.status, b.attended) }}{% if b.rating %}<div>{{ stars(b.rating) }}</div>{% endif %}</td>
+                                <td><div class="row-actions">
+                                    {% if b.status == 'pending' and not started %}
+                                        <form method="post" action="{{ url_for('booking_confirm', booking_id=b.id) }}">{{ csrf() }}<button class="btn btn-success btn-sm" type="submit"><i class="fas fa-check"></i> تأكيد</button></form>
+                                    {% endif %}
+                                    {% if b.status == 'confirmed' and started %}
+                                        <form method="post" action="{{ url_for('booking_attendance', booking_id=b.id) }}">{{ csrf() }}<input type="hidden" name="attended" value="1"><button class="btn btn-success btn-sm" type="submit"><i class="fas fa-user-check"></i> حضر</button></form>
+                                        <form method="post" action="{{ url_for('booking_attendance', booking_id=b.id) }}" data-confirm="تسجّل إن {{ b.member_name }} محضرش؟ الحجز هيتلغي." data-confirm-label="محضرش">{{ csrf() }}<input type="hidden" name="attended" value="0"><button class="btn btn-ghost btn-sm" type="submit">محضرش</button></form>
+                                    {% endif %}
+                                    {% if b.status in ('pending', 'confirmed') and not started %}
+                                        <form method="post" action="{{ url_for('booking_reject', booking_id=b.id) }}" data-confirm="تلغي حجز {{ b.member_name }}؟" data-confirm-label="إلغاء الحجز" data-confirm-notes="السبب (هيوصل للمشترك)">{{ csrf() }}<input type="hidden" name="notes"><button class="btn btn-ghost btn-sm" type="submit"><i class="fas fa-times"></i> إلغاء</button></form>
+                                    {% endif %}
+                                </div></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            {{ empty('fa-inbox', 'لسه مفيش حجوزات', 'أول ما حد يحجز هيوصلك إشعار.') }}
+            <form method="post" action="{{ url_for('workshop_delete', workshop_id=w.id) }}" class="text-center mt-3" data-confirm="تحذف «{{ w.title }}» نهائيًا؟">{{ csrf() }}<button class="btn btn-link-c danger" type="submit"><i class="far fa-trash-alt"></i> حذف الورشة</button></form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

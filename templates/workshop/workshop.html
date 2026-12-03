@@ -1,0 +1,114 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import cover, ws_card, avatar, stars, seats_meter, review_badge, csrf with context %}
+{% block title %}{{ w.title }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='workshop/workshop.css') }}">{% endblock %}
+{% block content %}
+<section class="section-sm">
+    <div class="container">
+        <nav class="crumbs" aria-label="مسار الصفحة">
+            <a href="{{ url_for('workshops') }}">الورش</a> <i class="fas fa-chevron-left"></i>
+            {% if w.field_name %}<a href="{{ url_for('workshops', field=w.field_id) }}">{{ w.field_name }}</a> <i class="fas fa-chevron-left"></i>{% endif %}
+            <span>{{ w.title }}</span>
+        </nav>
+        {% if w.status != 'approved' or w.trainer_status != 'approved' %}
+            <div class="notice {{ 'notice-red' if w.status == 'suspended' else '' }}"><i class="fas fa-hourglass-half"></i>
+                <div><b>{{ REVIEW_STATUSES[w.status] }}</b> — الورشة مش ظاهرة للمشتركين{% if w.status == 'pending' %} لحد ما الإدارة تعتمدها{% endif %}.{% if w.review_note %} ملاحظة الإدارة: {{ w.review_note }}{% endif %}</div></div>
+        {% endif %}
+        <div class="ws-layout">
+            <div>
+                <div class="ws-hero">
+                    {{ cover(w) }}
+                    <span class="hero-date"><b>{{ w.day[8:10]|int }}</b><span>{{ w.day|month_name }}</span><small>{{ w.day|day_name }}</small></span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <a class="chip chip-field f-{{ w.field_color or 'indigo' }}" href="{{ url_for('workshops', field=w.field_id) }}"><i class="fas {{ w.field_icon or 'fa-palette' }}"></i> {{ w.field_name or 'عام' }}</a>
+                    <span class="chip">{{ LEVELS[w.level] }}</span><span class="chip">{{ AGES[w.age_group] }}</span>
+                    {% if w.rating %}<span class="chip chip-acc"><i class="fas fa-star"></i> {{ w.rating }} ({{ w.ratings_count }})</span>{% endif %}
+                </div>
+                <h1 class="ws-title">{{ w.title }}</h1>
+                <p class="ws-desc">{{ w.description }}</p>
+
+                <div class="card-c card-pad materials">
+                    <h2 class="h5"><i class="fas fa-toolbox"></i> الأدوات والخامات</h2>
+                    {% if w.materials %}<ul class="tick-list">{% for m in w.materials|lines %}<li>{{ m }}</li>{% endfor %}</ul>{% else %}<p class="text-muted-c mb-0">مش محتاج تجيب حاجة.</p>{% endif %}
+                    <p class="mb-0 mt-2">{% if w.materials_included %}<span class="chip chip-green"><i class="fas fa-check"></i> الخامات متوفرة في الورشة وداخلة في السعر</span>{% else %}<span class="chip chip-amber"><i class="fas fa-shopping-bag"></i> هاتها معاك</span>{% endif %}</p>
+                </div>
+
+                <h2 class="h4 mt-4 mb-3"><i class="fas fa-comments" style="color:var(--pri-text)"></i> تقييمات المشتركين مع {{ w.trainer_name|first_name }}</h2>
+                {% if reviews %}
+                    <div class="card-c card-pad">
+                        {% for r in reviews %}<div class="review">{{ avatar(r.name, 'sm') }}<div><b class="small">{{ r.name }}</b> {{ stars(r.rating) }}{% if r.review %}<p>{{ r.review }}</p>{% endif %}<small>ورشة «{{ r.title }}»</small></div></div>{% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted-c">لسه مفيش تقييمات. احضر وكن أول واحد يقيّم!</p>
+                {% endif %}
+            </div>
+
+            <aside class="ws-side">
+                <div class="card-c card-pad book-card" id="book">
+                    <div class="price-big">{% if w.price %}{{ w.price|money }} <small>للمقعد</small>{% else %}مجانًا{% endif %}</div>
+                    <ul class="facts">
+                        <li><i class="far fa-calendar-alt"></i><span>الموعد</span><b>{{ w.day|nice_date }} · {{ w.start_time|nice_clock }}</b></li>
+                        <li><i class="far fa-clock"></i><span>المدة</span><b>{{ w.hours }} {{ 'ساعة' if w.hours == 1 or w.hours > 10 else 'ساعات' }}</b></li>
+                        <li><i class="fas fa-map-marker-alt"></i><span>المكان</span><b>{{ w.area }}{% if w.address %} — {{ w.address }}{% endif %}</b></li>
+                    </ul>
+                    {{ seats_meter(w) }}
+                    {% if is_owner %}
+                        <div class="d-flex flex-wrap gap-2"><a href="{{ url_for('trainer_workshop', workshop_id=w.id) }}" class="btn btn-primary"><i class="fas fa-list"></i> الحجوزات</a>
+                            <a href="{{ url_for('workshop_form', workshop_id=w.id) }}" class="btn btn-ghost"><i class="fas fa-pen"></i> تعديل</a></div>
+                    {% elif current_user and current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin_workshops', status=w.status, q=w.title) }}" class="btn btn-ghost"><i class="fas fa-clipboard-check"></i> في الاعتماد</a>
+                    {% elif current_user and current_user.role == 'trainer' %}
+                        <p class="small text-muted-c mb-0">الحجز متاح لحسابات المشتركين.</p>
+                    {% elif my_booking %}
+                        <a href="{{ url_for('booking', booking_id=my_booking.id) }}" class="btn btn-sec w-100"><i class="fas fa-ticket-alt"></i> عندك حجز ({{ STATUSES[my_booking.status] }}) — تابعه</a>
+                    {% elif is_past %}
+                        <p class="text-muted-c mb-0"><i class="fas fa-flag-checkered"></i> الورشة دي بدأت أو خلصت.</p>
+                    {% elif left <= 0 %}
+                        <p class="mb-0 fw-bold" style="color:var(--red)"><i class="fas fa-ban"></i> كاملة العدد</p>
+                    {% else %}
+                        <form method="post" class="book-form" data-validate id="bookForm" data-price="{{ w.price }}" data-discount="{{ DISCOUNT if first_discount else 0 }}">
+                            {{ csrf() }}
+                            <div class="seat-picker">
+                                <span class="form-label mb-0">عدد المقاعد</span>
+                                <div class="stepper">
+                                    <button type="button" class="icon-btn" data-step="-1" aria-label="أقل"><i class="fas fa-minus"></i></button>
+                                    <input class="form-control" type="number" name="seats" id="seats" value="1" min="1" max="{{ [MAX_SEATS, left]|min }}" required aria-label="عدد المقاعد">
+                                    <button type="button" class="icon-btn" data-step="1" aria-label="أكتر"><i class="fas fa-plus"></i></button>
+                                </div>
+                            </div>
+                            <input class="form-control" name="note" maxlength="300" placeholder="ملاحظة للمدرب (اختياري)" aria-label="ملاحظة للمدرب">
+                            <div class="total">
+                                {% if first_discount %}<span class="chip chip-acc"><i class="fas fa-gift"></i> خصم {{ DISCOUNT }}٪ لأول حجز</span>{% endif %}
+                                <span>الإجمالي</span><b id="total">{{ ((w.price * (100 - (DISCOUNT if first_discount else 0)) / 100)|round|int)|money }}</b>
+                            </div>
+                            {% if current_user %}
+                                <button class="btn btn-primary btn-lg w-100" type="submit"><i class="fas fa-chair"></i> احجز مقعدك</button>
+                            {% else %}
+                                <a class="btn btn-primary btn-lg w-100" href="{{ url_for('login', next=request.path) }}"><i class="fas fa-sign-in-alt"></i> سجّل دخولك علشان تحجز</a>
+                            {% endif %}
+                            <small class="text-muted-c">الحجز بيبقى «قيد الانتظار» لحد ما المدرب يأكده. تقدر تلغي قبل الورشة بـ {{ CANCEL_HOURS }} ساعة.</small>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <a class="card-c card-pad trainer-mini text-reset" href="{{ url_for('trainer', trainer_id=trainer.id) }}">
+                    <h2 class="h6 text-muted-c mb-3">المدرب</h2>
+                    <div class="d-flex align-items-center gap-3">
+                        {{ avatar(trainer.name, 'lg') }}
+                        <div><b class="d-block">{{ trainer.name }}</b><span class="chip chip-pri">{{ trainer.specialty }}</span>
+                            <div class="small text-muted-c mt-1">{{ trainer.experience_years }} سنين خبرة{% if trainer_rating.avg %} · {{ stars(trainer_rating.avg) }} {{ trainer_rating.avg }}{% endif %}</div></div>
+                    </div>
+                    {% if trainer.bio %}<p class="small text-muted-c mt-2 mb-0">{{ trainer.bio }}</p>{% endif %}
+                </a>
+            </aside>
+        </div>
+
+        {% if related %}
+            <div class="section-head mt-5"><div><span class="kicker">في نفس المجال</span><h2>ورش ممكن تعجبك</h2></div></div>
+            <div class="ws-grid">{% for r in related %}{{ ws_card(r) }}{% endfor %}</div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+{% block page_js %}<script src="{{ url_for('static', filename='workshop/workshop.js') }}"></script>{% endblock %}

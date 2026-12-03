@@ -1,0 +1,53 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import cover, review_badge, seats_meter, page_head, empty, csrf with context %}
+{% block title %}الاستوديو{% endblock %}
+{% block content %}
+{% call page_head('أهلاً يا ' ~ current_user.name|first_name, 'الاستوديو بتاعك: ورشك وحجوزاتها ودخلك وتقييماتك.', 'fa-chalkboard-teacher') %}
+    {% if current_user.trainer_status == 'approved' %}<a href="{{ url_for('workshop_form') }}" class="btn btn-acc"><i class="fas fa-plus"></i> ورشة جديدة</a>{% endif %}
+    <a href="{{ url_for('trainer', trainer_id=current_user.id) }}" class="btn btn-glass"><i class="far fa-id-badge"></i> صفحتي</a>
+{% endcall %}
+<section class="section-sm">
+    <div class="container">
+        {% if current_user.trainer_status == 'pending' %}
+            <div class="notice"><i class="fas fa-hourglass-half"></i><div><b>حسابك تحت المراجعة.</b> الإدارة بتراجع بياناتك (التخصص وسنين الخبرة). أول ما تتعتمد هيوصلك إشعار وتقدر تضيف ورشك. كمّل بياناتك ونبذتك من <a href="{{ url_for('my_profile') }}">بياناتي</a>.</div></div>
+        {% elif current_user.trainer_status == 'suspended' %}
+            <div class="notice notice-red"><i class="fas fa-pause-circle"></i><div><b>حسابك موقوف من الإدارة.</b> ورشك مش ظاهرة للمشتركين دلوقتي.</div></div>
+        {% endif %}
+        <div class="grid-4 mb-4">
+            <div class="stat"><span class="stat-icon acc"><i class="fas fa-inbox"></i></span><div><strong>{{ pending|length }}</strong><span>حجز مستني تأكيدك</span></div></div>
+            <div class="stat"><span class="stat-icon sec"><i class="fas fa-user-check"></i></span><div><strong>{{ to_attend }}</strong><span>حجز محتاج تسجيل حضور</span></div></div>
+            <div class="stat"><span class="stat-icon green"><i class="fas fa-wallet"></i></span><div><strong>{{ net|money }}</strong><span>صافي دخلك (بعد عمولة {{ COMMISSION }}٪)</span></div></div>
+            <div class="stat"><span class="stat-icon"><i class="fas fa-star"></i></span><div><strong>{{ rating.avg or '–' }}</strong><span>تقييمك ({{ rating.count }})</span></div></div>
+        </div>
+        {% if pending %}
+            <div class="card-c card-pad mb-4">
+                <h2 class="mb-2"><i class="fas fa-inbox" style="color:var(--amber)"></i> حجوزات مستنية تأكيدك</h2>
+                {% for b in pending %}
+                    <div class="dash-row">
+                        <span class="flex-grow-1"><b>{{ b.member_name }}</b> · {{ b.seats }} مقعد<small>«{{ b.title }}» — {{ b.day|nice_date }}{% if b.note %} · «{{ b.note }}»{% endif %}</small></span>
+                        <form method="post" action="{{ url_for('booking_confirm', booking_id=b.id) }}">{{ csrf() }}<input type="hidden" name="back" value="{{ url_for('studio') }}"><button class="btn btn-success btn-sm" type="submit"><i class="fas fa-check"></i> تأكيد</button></form>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        <div class="section-head"><div><h2>ورشي ({{ workshops|length }})</h2></div>{% if current_user.trainer_status == 'approved' %}<a class="more" href="{{ url_for('workshop_form') }}"><i class="fas fa-plus"></i> ورشة جديدة</a>{% endif %}</div>
+        {% if workshops %}
+            <div class="row-list">
+                {% for w in workshops %}
+                    <a class="card-c row-item text-reset {{ 'opacity-75' if w.day < today }}" href="{{ url_for('trainer_workshop', workshop_id=w.id) }}">
+                        <span class="mini-cover">{{ cover(w) }}</span>
+                        <span class="row-body">
+                            <h3>{{ w.title }} {{ review_badge(w.status) }}{% if w.day < today %} <span class="chip">خلصت</span>{% endif %}</h3>
+                            <p>{{ w.day|nice_date }} · {{ w.start_time|nice_clock }} · {{ w.area }} · {{ w.price|money }}</p>
+                            <span class="d-block mt-1" style="max-width:360px">{{ seats_meter(w) }}</span>
+                        </span>
+                        <span class="btn btn-ghost btn-sm">الحجوزات <i class="fas fa-arrow-left"></i></span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            {{ empty('fa-calendar-plus', 'لسه مضفتش ورش', 'أضف أول ورشة بمواعيدها ومقاعدها وسعرها.', url_for('workshop_form') if current_user.trainer_status == 'approved' else None, 'ورشة جديدة') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

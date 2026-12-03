@@ -1,0 +1,46 @@
+{% extends 'layouts/base.html' %}
+{% from 'partials/ui.html' import page_head, avatar, review_badge, empty, csrf with context %}
+{% block title %}المستخدمين{% endblock %}
+{% block content %}
+{{ page_head('إدارة المستخدمين', 'المشتركين والمدربين: إيقاف الحساب أو حذفه.', 'fa-users') }}
+<section class="section-sm">
+    <div class="container">
+        <div class="chips-row">
+            <a href="{{ url_for('admin_users', q=q or None) }}" class="{{ 'active' if not role }}">الكل</a>
+            <a href="{{ url_for('admin_users', role='member', q=q or None) }}" class="{{ 'active' if role == 'member' }}">المشتركين</a>
+            <a href="{{ url_for('admin_users', role='trainer', q=q or None) }}" class="{{ 'active' if role == 'trainer' }}">المدربين</a>
+        </div>
+        <form class="filter-bar" method="get" role="search">
+            {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
+            <div class="search"><i class="fas fa-search"></i><input class="form-control" type="search" name="q" value="{{ q }}" placeholder="الاسم أو الإيميل أو الموبايل…" aria-label="بحث"></div>
+            <button class="btn btn-primary" type="submit">بحث</button>
+        </form>
+        {% if users %}
+            <div class="table-wrap">
+                <table class="table-c">
+                    <thead><tr><th>المستخدم</th><th>النوع</th><th>حجوزات</th><th>ورش</th><th>اتسجّل</th><th></th></tr></thead>
+                    <tbody>
+                        {% for u in users %}
+                            <tr class="{{ 'off' if not u.is_active }}">
+                                <td><div class="d-flex align-items-center gap-2">{{ avatar(u.name, 'sm') }}<div><div class="cell-title">{{ u.name }}{% if not u.is_active %} <span class="chip chip-red">موقوف</span>{% endif %}</div><div class="cell-sub ltr text-end">{{ u.email }} · {{ u.phone }}</div></div></div></td>
+                                <td>{% if u.role == 'trainer' %}<span class="chip chip-pri">مدرب</span> {{ review_badge(u.trainer_status) }}{% else %}<span class="chip">مشترك</span>{% endif %}</td>
+                                <td>{{ u.bookings_count }}</td>
+                                <td>{{ u.workshops_count }}</td>
+                                <td class="cell-sub">{{ u.created_at|full_date }}</td>
+                                <td><div class="row-actions">
+                                    <form method="post" action="{{ url_for('admin_user_toggle', user_id=u.id) }}" {% if u.is_active %}data-confirm="توقف حساب {{ u.name }}؟ مش هيقدر يدخل." data-confirm-label="إيقاف"{% endif %}>{{ csrf() }}<input type="hidden" name="back" value="{{ request.full_path }}">
+                                        <button class="btn btn-sm {{ 'btn-ghost' if u.is_active else 'btn-success' }}" type="submit">{{ 'إيقاف' if u.is_active else 'تفعيل' }}</button></form>
+                                    <form method="post" action="{{ url_for('admin_user_delete', user_id=u.id) }}" data-confirm="تحذف حساب {{ u.name }} نهائيًا؟ {{ 'ورشه وحجوزاتها' if u.role == 'trainer' else 'حجوزاته' }} هتتحذف.">{{ csrf() }}
+                                        <button class="icon-btn" type="submit" aria-label="حذف {{ u.name }}"><i class="far fa-trash-alt"></i></button></form>
+                                </div></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            {{ empty('fa-users', 'مفيش مستخدمين', 'جرّب بحث تاني.') }}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
